@@ -1,9 +1,8 @@
 import {App, Notice, TFile, TFolder} from "obsidian";
-import {DiaryLinkerSettings} from "../settings";
+import {DiaryLinkerSettings, resolveTemplateFolder} from "../settings";
 import {formatDay, formatMonth, formatTime, formatYear} from "../utils/dates";
 
 const PLACEHOLDER = "{{diary-link}}";
-const TEMPLATE_ROOT = "Templates";
 
 export class DiaryService {
 	private app: App;
@@ -139,7 +138,8 @@ export class DiaryService {
 
 	private isTemplateInTemplatesFolder(path: string): boolean {
 		const normalized = path.replace(/\\/g, "/");
-		return normalized === TEMPLATE_ROOT || normalized.startsWith(`${TEMPLATE_ROOT}/`);
+		const templateRoot = resolveTemplateFolder(this.settings);
+		return normalized === templateRoot || normalized.startsWith(`${templateRoot}/`);
 	}
 
 	private getFileByPath(path: string): TFile | null {

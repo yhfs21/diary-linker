@@ -3,13 +3,25 @@ import DiaryLinkerPlugin from "./main";
 
 export interface DiaryLinkerSettings {
 	diaryFolder: string;
+	templateFolder: string;
 	templatePath: string;
 }
 
+export const DEFAULT_TEMPLATE_FOLDER = "Templates";
+
 export const DEFAULT_SETTINGS: DiaryLinkerSettings = {
 	diaryFolder: "Diary",
+	templateFolder: DEFAULT_TEMPLATE_FOLDER,
 	templatePath: ""
 };
+
+export function resolveTemplateFolder(settings: DiaryLinkerSettings): string {
+	const normalized = settings.templateFolder
+		.trim()
+		.replace(/\\/g, "/")
+		.replace(/^\/+|\/+$/g, "");
+	return normalized || DEFAULT_TEMPLATE_FOLDER;
+}
 
 export class DiaryLinkerSettingTab extends PluginSettingTab {
 	plugin: DiaryLinkerPlugin;
@@ -34,9 +46,20 @@ export class DiaryLinkerSettingTab extends PluginSettingTab {
 				})
 			);
 
+		new Setting(containerEl)
+			.setName("Template folder")
+			.setDesc("Folder that contains your template notes")
+			.addText((text) => text
+				.setPlaceholder(DEFAULT_TEMPLATE_FOLDER)
+				.setValue(this.plugin.settings.templateFolder)
+				.onChange((value) => {
+					void this.updateTemplateFolder(value);
+				})
+			);
+
 		const templateSetting = new Setting(containerEl)
 			.setName("Template note")
-			.setDesc("Pick a template from the Templates folder (must include {{diary-link}})");
+			.setDesc("Pick a template from the template folder (must include {{diary-link}})");
 
 		let setTemplateValue: ((value: string) => void) | null = null;
 		templateSetting.addText((text) => {
@@ -55,7 +78,7 @@ export class DiaryLinkerSettingTab extends PluginSettingTab {
 		templateSetting.addButton((button) => {
 			button.setButtonText("Choose");
 			button.onClick(() => {
-				const modal = new TemplatePickerModal(this.app, (file) => {
+				const modal = new TemplatePickerModal(this.app, resolveTemplateFolder(this.plugin.settings), (file) => {
 					this.plugin.settings.templatePath = file.path;
 					this.plugin.diaryService.updateSettings(this.plugin.settings);
 					setTemplateValue?.(file.path);
@@ -72,6 +95,12 @@ export class DiaryLinkerSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 	}
 
+	private async updateTemplateFolder(value: string): Promise<void> {
+		this.plugin.settings.templateFolder = value.trim();
+		this.plugin.diaryService.updateSettings(this.plugin.settings);
+		await this.plugin.saveSettings();
+	}
+
 	private async updateTemplatePath(value: string): Promise<void> {
 		this.plugin.settings.templatePath = value.trim();
 		this.plugin.diaryService.updateSettings(this.plugin.settings);
@@ -80,18 +109,20 @@ export class DiaryLinkerSettingTab extends PluginSettingTab {
 }
 
 class TemplatePickerModal extends FuzzySuggestModal<TFile> {
+	private templateFolder: string;
 	private onChoose: (file: TFile) => void;
 
-	constructor(app: App, onChoose: (file: TFile) => void) {
+	constructor(app: App, templateFolder: string, onChoose: (file: TFile) => void) {
 		super(app);
+		this.templateFolder = templateFolder;
 		this.onChoose = onChoose;
 		this.setPlaceholder("Select a template note");
 	}
 
 	getItems(): TFile[] {
-		const templatesFolder = this.app.vault.getAbstractFileByPath("Templates");
+		const templatesFolder = this.app.vault.getAbstractFileByPath(this.templateFolder);
 		if (!(templatesFolder instanceof TFolder)) {
-			new Notice("Templates folder not found.");
+			new Notice(`Template folder not found: ${this.templateFolder}`);
 			return [];
 		}
 
