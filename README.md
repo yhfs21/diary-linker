@@ -8,14 +8,14 @@ Diary Linker adds a calendar view for your daily notes and keeps month/year/root
 - Creates a structured diary hierarchy: `<Diary folder>/<year>/<month>/<day>.md`.
 - Ensures parent links are present:
   - root note → year note → month note → day note
-- Uses a template note from your `Templates/` folder and replaces placeholders.
+- Uses a template note from your template folder (default: `Templates/`) and replaces placeholders.
 
 ## How to use
 
 1. Enable the plugin.
 2. Open **Settings → Community plugins → Diary Linker**.
 3. Set **Diary folder** (default: `Diary`).
-4. Choose a template note from your `Templates/` folder.
+4. Set **Template folder** if your templates are not in `Templates/`, then choose a template note from that folder.
 5. Run the command **Open diary calendar**.
 6. Click a date to open or create the note.
 
@@ -48,7 +48,8 @@ Created at {{time}}
 ## Settings
 
 - **Diary folder**: Root folder for diary notes (default: `Diary`).
-- **Template note**: A note inside the `Templates/` folder. Must include `{{diary-link}}`.
+- **Template folder**: Folder that contains your template notes (default: `Templates`).
+- **Template note**: A note inside the template folder. Must include `{{diary-link}}`.
 
 ## Privacy
 
